@@ -4,7 +4,8 @@
 
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-    <uses-permission android:name="com.android.alarm.permission.SET_TIMER" />
+    <!-- "timer 5": the Clock app's timer (ACTION_SET_TIMER needs SET_ALARM; granted at install). -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Android 17+: required (runtime) to reach the laptop on the LAN. -->

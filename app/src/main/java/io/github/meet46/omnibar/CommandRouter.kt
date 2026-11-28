@@ -251,10 +251,14 @@ object CommandRouter {
                 .putExtra(AlarmClock.EXTRA_LENGTH, command.minutes * SECONDS_PER_MINUTE)
                 .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
                 .putExtra(AlarmClock.EXTRA_MESSAGE, "Omni-Bar")
-            if (start(context, intent)) {
+            try {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 CommandOutcome.Done("Timer set · ${command.minutes} min")
-            } else {
+            } catch (_: ActivityNotFoundException) {
                 CommandOutcome.SoftError("No timer app found")
+            } catch (_: SecurityException) {
+                // The Clock app is there but refused (a missing permission): say so, not "no app".
+                CommandOutcome.SoftError("The Clock app didn't allow the timer")
             }
         }
         is Command.Search -> {
