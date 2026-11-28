@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">OmniBar</string>
+    <string name="accessibility_description">Opens Omni-Bar on a double volume press and reads visible text to suggest quick actions. Nothing leaves your phone unless you beam it to your PC.</string>
+</resources>

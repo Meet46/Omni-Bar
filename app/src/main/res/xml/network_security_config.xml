@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Personal app: the laptop receiver is plain HTTP on the LAN and its IP changes,
+     so a per-domain config can't work. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

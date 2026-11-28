@@ -1,0 +1,4 @@
+LIBRARY OmniUnlockProvider
+EXPORTS
+    DllCanUnloadNow PRIVATE
+    DllGetClassObject PRIVATE

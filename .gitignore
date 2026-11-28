@@ -1,0 +1,22 @@
+*.iml
+.gradle
+/local.properties
+.idea/
+.DS_Store
+# Release signing: never commit the key or its passwords.
+keystore.properties
+*.jks
+*.keystore
+/build
+/captures
+.kotlin
+.externalNativeBuild
+.cxx
+local.properties
+__pycache__/
+
+# Omni-Bar Unlock build output
+windows/bin/
+windows/obj/
+tools/*.exe
+tools/*.pdb

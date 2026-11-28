@@ -1,0 +1,13 @@
+# Omni-Bar R8 rules. AGP combines all keep rule files in src/main/keepRules.
+# See https://d.android.com/r/tools/r8/keep-rules
+
+# The accessibility service is bound by the system by class name (manifest), and its
+# overridden callbacks are invoked by the framework. Keep it and its members explicitly.
+-keep class io.github.meet46.omnibar.OmniAccessibilityService { *; }
+
+# Chip ids are built from enum names ("OTP:COPY:482913"); keep the names stable.
+-keepclassmembers enum io.github.meet46.omnibar.ChipType { *; }
+-keepclassmembers enum io.github.meet46.omnibar.ChipAction { *; }
+
+# OkHttp 4.12 ships its own consumer rules (they cover its optional TLS providers);
+# no extra rules are needed. Verified with assembleRelease.

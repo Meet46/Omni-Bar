@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Mirrors ui/theme/OmniColors.kt for XML resources (window background, launcher icon). -->
+    <color name="omni_bg_base">#FF000000</color>
+    <color name="omni_text_primary">#FFFFFFFF</color>
+    <color name="omni_accent">#FF0A84FF</color>
+</resources>

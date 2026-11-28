@@ -1,0 +1,43 @@
+# Omni-Bar Baseline Profile (hand-written; installed by androidx.profileinstaller).
+# Precompiles the code paths for: opening the bar, typing in the input, and scrolling the
+# chip row / grab-text list, so the first open after install isn't interpreted/JIT-ed.
+#
+# H = hot, S = startup, P = post-startup. Wildcards are expanded against the APK's classes.
+
+# --- All app code (service trigger, overlay controller, bar UI, scraper, parsers) ---
+HSPLio/github/meet46/omnibar/**;->**(**)**
+Lio/github/meet46/omnibar/**;
+
+# --- Opening the bar: overlay window + Compose host ---
+HSPLandroidx/compose/ui/platform/AndroidComposeView**;->**(**)**
+HSPLandroidx/compose/ui/platform/ComposeView;->**(**)**
+HSPLandroidx/compose/ui/platform/AbstractComposeView;->**(**)**
+HSPLandroidx/compose/ui/platform/WrappedComposition;->**(**)**
+HSPLandroidx/compose/runtime/ComposerImpl;->**(**)**
+HSPLandroidx/compose/runtime/Recomposer**;->**(**)**
+HSPLandroidx/lifecycle/LifecycleRegistry;->**(**)**
+HSPLandroidx/savedstate/**;->**(**)**
+
+# --- Open/close/press animations (springs, transitions, graphics layers) ---
+HSPLandroidx/compose/animation/core/**;->**(**)**
+HSPLandroidx/compose/animation/**;->**(**)**
+HSPLandroidx/compose/ui/graphics/**;->**(**)**
+HSPLandroidx/compose/ui/draw/**;->**(**)**
+
+# --- Typing: BasicTextField, text layout, IME connection ---
+HSPLandroidx/compose/foundation/text/**;->**(**)**
+HSPLandroidx/compose/ui/text/**;->**(**)**
+HSPLandroidx/compose/ui/platform/TextInputService**;->**(**)**
+HSPLandroidx/compose/ui/text/input/**;->**(**)**
+
+# --- Chip row (LazyRow) and grab-text list (LazyColumn) scrolling ---
+HSPLandroidx/compose/foundation/lazy/**;->**(**)**
+HSPLandroidx/compose/foundation/gestures/**;->**(**)**
+HSPLandroidx/compose/foundation/OverscrollKt;->**(**)**
+HSPLandroidx/compose/foundation/**Scroll**;->**(**)**
+
+# --- Layout / modifiers used everywhere in the bar ---
+HSPLandroidx/compose/ui/node/**;->**(**)**
+HSPLandroidx/compose/ui/layout/**;->**(**)**
+HSPLandroidx/compose/foundation/layout/**;->**(**)**
+HSPLandroidx/compose/material3/**;->**(**)**
