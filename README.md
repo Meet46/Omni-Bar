@@ -6,6 +6,13 @@ Double-press a volume key anywhere and a small bar appears over whatever you're 
 
 Everything stays on **your own Wi-Fi** between **your own phone and your own laptop**. No account, no cloud, no ads, no tracking.
 
+<p align="center">
+  <img src="images/bar.gif" width="230" alt="Opening the bar and calculating">&nbsp;&nbsp;
+  <img src="images/toss.gif" width="230" alt="Toss: the page flies off to the laptop">&nbsp;&nbsp;
+  <img src="images/catch.gif" width="230" alt="Catch: the laptop's page lands on the phone">
+</p>
+<p align="center"><sub>Open the bar and calculate &nbsp;·&nbsp; Toss a page to the laptop &nbsp;·&nbsp; Catch the laptop's page</sub></p>
+
 ---
 
 ## Contents
@@ -92,6 +99,8 @@ Open **Omni-Bar**. At the top of its home screen is a **Setup** checklist. Tap e
 
 When all rows are green, the checklist turns into a single green line: **All set. Omni-Bar is ready.**
 
+<p align="center"><img src="images/dashboard.png" width="300" alt="Omni-Bar's home screen with the Setup checklist all set"></p>
+
 ### 1.4 Try it
 
 Go to any app and **press Volume Down twice quickly**. The bar opens. Press twice again (or tap outside it) to close it.
@@ -154,6 +163,8 @@ Windows blocks other devices on **Public** networks. On the laptop: **Settings �
 
 You never need to type the laptop's address again: if it changes (another Wi-Fi, a hotspot), the phone finds the laptop by itself.
 
+<p align="center"><img src="images/dashboard-connection.png" width="300" alt="The Windows 11 Bridge card showing Connected"></p>
+
 ---
 
 ## How to use every feature
@@ -165,9 +176,13 @@ You never need to type the laptop's address again: if it changes (another Wi-Fi,
 
 The bar has a text box at the top, a preview line, a row of **chips** (one-tap actions), and a toolbar at the bottom: **Beam**, **From PC**, **Lock**, **Re-scan**, **Close**.
 
+<p align="center"><img src="images/bar-flex.png" width="300" alt="The bar open over a web page, with its chips and toolbar"></p>
+
 ### Calculator
 
 Just type a sum. The answer shows as you type; press Enter or tap it to copy it.
+
+<p align="center"><img src="images/calculator.png" width="300" alt="1850 + 18% = 2,183.00 in the bar"></p>
 
 | You type | You get |
 |---|---|
@@ -199,6 +214,8 @@ Tap **Recent** at the end of the row to see what you copied or calculated before
 2. Tap **Grab text**.
 3. The bar steps aside and all the text on the screen lights up. **Tap** the pieces you want (a blue check appears). **Long-press** one to pick only part of it.
 4. Tap **Copy** (or **Beam** to send it to the laptop).
+
+<p align="center"><img src="images/grab-text.gif" width="260" alt="Grab text: the page's text lights up and two paragraphs are picked"></p>
 
 ### Quick commands
 
@@ -260,11 +277,19 @@ The **flick** is a quick snap of the wrist, like tossing a playing card, then ho
 
 You'll see it happen: on a toss the screen lifts off as a card and flies off the top of the phone; on a catch the laptop's window falls into the phone as a card.
 
+<p align="center">
+  <img src="images/toss.gif" width="240" alt="Toss">&nbsp;&nbsp;
+  <img src="images/catch.gif" width="240" alt="Catch">
+</p>
+<p align="center"><sub>Toss (left) &nbsp;·&nbsp; Catch (right)</sub></p>
+
 **Tips**
 - A small, sharp snap of the wrist works best; a slow movement, shaking or just picking the phone up doesn't count.
 - Practise inside the Omni-Bar app: flicks there do nothing, so you can't send anything by accident.
 - **Original photos:** in Omni-Bar › **Fling**, tap **Original photos** and choose **Allow all**. With "Select photos" only, most photos go as a picture of the screen instead.
 - Fling only listens while the screen is on and unlocked. Switch it off any time in Omni-Bar › **Fling** (then the motion sensor isn't used at all).
+
+<p align="center"><img src="images/dashboard-fling.png" width="300" alt="Dashboard: the Fling and Snap to Laptop settings"></p>
 
 ### Snap to Laptop (pictures)
 
@@ -311,12 +336,21 @@ UPI payment apps refuse to pay while an app like Omni-Bar has its Accessibility 
 
 You can switch this behaviour off in Omni-Bar › **Payments** (then turn Omni-Bar off yourself before paying).
 
+<p align="center"><img src="images/dashboard-more.png" width="300" alt="Dashboard: Ghost Keyboard, Payments and PC Unlock settings"></p>
+
 ### Looks
 
 In Omni-Bar › **Trigger › Bar style**:
 - **Glass**: frosted glass over the app below (default).
 - **Flex**: a Pixel-style look with colours from your wallpaper; follows light and dark mode.
 - **Obsidian**: solid black.
+
+<p align="center">
+  <img src="images/bar-glass.png" width="230" alt="Glass style">&nbsp;&nbsp;
+  <img src="images/bar-flex.png" width="230" alt="Flex style">&nbsp;&nbsp;
+  <img src="images/bar-obsidian.png" width="230" alt="Obsidian style">
+</p>
+<p align="center"><sub>Glass &nbsp;·&nbsp; Flex &nbsp;·&nbsp; Obsidian</sub></p>
 
 ### The laptop's tray icon
 
