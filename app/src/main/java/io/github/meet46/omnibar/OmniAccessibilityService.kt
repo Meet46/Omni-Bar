@@ -69,6 +69,10 @@ class OmniAccessibilityService : AccessibilityService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             Log.i(SCAN_TAG, "fling: ${intent?.action?.substringAfterLast('.')}")
             flingSensor?.sync()
+            // Phone unlocked: a Laptop widget on the home screen shows the laptop as it is now.
+            if (intent?.action == Intent.ACTION_USER_PRESENT && context != null && LaptopWidget.hasAny(context)) {
+                LaptopSwitch.refreshSoon(context, LaptopSwitch.ON_UNLOCK_MS)
+            }
         }
     }
 

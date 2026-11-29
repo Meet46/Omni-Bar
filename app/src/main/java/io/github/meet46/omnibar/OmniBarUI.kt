@@ -835,6 +835,8 @@ private fun OmniBarLive(
         if (state.openId == openId && !state.laptopBusy && !state.closing) {
             val wasAsleep = state.laptopAsleep
             state.laptopLocked = answer.getOrNull()
+            // The Laptop tile and widget show it too.
+            LaptopSwitch.remember(appContext, LaptopSwitchRules.fromAnswer(answer))
             // On Wi-Fi but no answer: asleep (or off). Off Wi-Fi is a different, soft error.
             state.laptopAsleep = (answer.exceptionOrNull() as? BeamException)?.failure == BeamFailure.Unreachable
             // Asleep last time, answering now: it woke up.
@@ -868,6 +870,7 @@ private fun OmniBarLive(
         if (reply != null) state.laptopAsleep = false
         // Lock / Unlock button: the laptop is locked now.
         if (reply != null && request.locksLaptop) state.laptopLocked = true
+        if (reply != null && request.locksLaptop) LaptopSwitch.remember(appContext, LaptopLock.LOCKED)
         // It already was: pc unlock takes over, but only in the open the user tapped in.
         if (reply == LaptopReply.IsLocked && state.visible && state.openId == openId) {
             state.laptopBusy = false

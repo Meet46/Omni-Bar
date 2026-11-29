@@ -48,7 +48,7 @@ Everything stays on **your own Wi-Fi** between **your own phone and your own lap
 | **Handoff** | Continue the page you're reading in the laptop's browser, from the bar or the share menu. |
 | **Typed links** | Type `youtube.com` in the bar: open it on the phone or on the laptop. |
 | **Ghost Keyboard** | Type on the laptop's keyboard and the text appears in the phone's text box (WhatsApp, notes, anything). |
-| **Lock / Unlock the laptop** | One button in the bar locks the laptop; unlock it with your fingerprint (with PC Unlock). |
+| **Lock / Unlock the laptop** | One button in the bar, or one tap on the **Laptop widget** on your home screen, locks the laptop; unlock it with your fingerprint (with PC Unlock). |
 | **Find my laptop** | The phone finds the laptop by itself on any Wi-Fi or hotspot, even when its address changes. |
 | **Payments safe** | Omni-Bar switches itself off when you open Google Pay, PhonePe, Paytm and other UPI apps, so payments are never blocked. |
 | **Looks** | Three bar styles (Glass, Flex, Obsidian), colours from your wallpaper, light and dark mode. |
@@ -318,6 +318,8 @@ It never types into password boxes and never presses Send in payment apps.
 The bar's toolbar has a **Lock** button. It shows **Unlock** while the laptop is locked and **Asleep** while it's asleep.
 - **Lock** locks the laptop at once (same as Win+L).
 - **Unlock** unlocks it after your fingerprint (needs [PC Unlock](#pc-unlock-advanced-optional)).
+
+**Laptop widget (home screen).** No need to open the bar: Omni-Bar › **PC Unlock** › **Add Laptop widget** puts a widget on your home screen (or long-press the home screen › Widgets › Omni-Bar). It shows whether the laptop is **Locked**, **Unlocked** or **Asleep**; tap it to lock, or tap and touch the fingerprint sensor to unlock. Pick its look under **Widget style**: **Glass** (tinted glass), **Mono** (black and white) or **Flex** (your wallpaper's colours). Make it short and it becomes a pill.
 
 ### Find my laptop
 

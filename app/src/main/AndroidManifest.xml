@@ -116,6 +116,19 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
+        <!-- Laptop widget on the home screen. -->
+        <receiver
+            android:name=".LaptopWidget"
+            android:exported="false"
+            android:label="@string/laptop_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/laptop_widget_info" />
+        </receiver>
+
         <service
             android:name=".OmniAccessibilityService"
             android:exported="true"

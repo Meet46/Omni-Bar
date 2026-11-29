@@ -558,7 +558,7 @@ class MainActivity : ComponentActivity() {
                 EnterRise(7) { Section("Handoff") { GroupedCard { HandoffSettingRow() } } }
                 EnterRise(8) { Section("Ghost Keyboard") { GroupedCard { GhostSettingRow() } } }
                 EnterRise(9) { Section("Payments") { GroupedCard { PaymentGuardRows() } } }
-                EnterRise(10) { Section("PC Unlock") { GroupedCard { PcUnlockSettingRows() } } }
+                EnterRise(10) { Section("PC Unlock") { GroupedCard { PcUnlockSettingRows(); LaptopWidgetRow() } } }
             }
             // Behind the status bar: clear at the top (the glow shows through), the page colour
             // once scrolled, so text never runs under the clock. Read while drawing only.

@@ -26,6 +26,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -282,6 +283,7 @@ object PcUnlock {
             done(PcUnlockOutcome(false, "Couldn't sign the request on this phone"))
             return
         }
+        LaptopSwitch.setBusy(app, LaptopSwitchRules.UNLOCKING)
         PcBridgeClient.appScope.launch {
             val outcome = try {
                 val request = Request.Builder()
@@ -300,6 +302,7 @@ object PcUnlock {
                 PcUnlockOutcome(false, PcBridgeRules.unreachable(ip, port))
             }
             Log.i(TAG, if (outcome.unlocked) "laptop unlocked" else "unlock failed")
+            if (outcome.unlocked) LaptopSwitch.remember(app, LaptopLock.UNLOCKED) else LaptopSwitch.setBusy(app, null)
             withContext(Dispatchers.Main) { done(outcome) }
         }
     }
@@ -322,9 +325,16 @@ class BiometricActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val app = applicationContext
-        PcUnlock.problem(app)?.let {
-            finishWith(it)
-            return
+        // Laptop widget: lock or unlock, whichever the laptop needs (locking needs no
+        // pc unlock key, so its checks wait until an unlock is needed).
+        val toggle = intent?.getBooleanExtra(LaptopSwitch.EXTRA_TOGGLE, false) == true
+        if (!toggle) {
+            PcUnlock.problem(app)?.let {
+                finishWith(it)
+                return
+            }
+        } else {
+            LaptopSwitch.setBusy(app, LaptopSwitchRules.CHECKING)
         }
         // First make sure the laptop is there and locked. Just after a wake its Wi-Fi is still
         // reconnecting, so this waits (up to 25 s) before the prompt: the request is signed only
@@ -335,17 +345,32 @@ class BiometricActivity : Activity() {
             var answer = PcBridgeClient.isLocked(app, ip, prefs.laptopPort, prefs.pin)
             if (answer.exceptionOrNull().isUnreachable) {
                 withContext(Dispatchers.Main) { toast(app, PcUnlockRules.WAKING) }
+                if (toggle) LaptopSwitch.setBusy(app, LaptopSwitchRules.WAKING)
                 answer = PcBridgeClient.waitForLaptop(app, ip, prefs.laptopPort, prefs.pin)
             }
+            LaptopSwitch.remember(app, LaptopSwitchRules.fromAnswer(answer))
             withContext(Dispatchers.Main) {
                 if (isFinishing || isDestroyed) return@withContext
                 answer.fold(
-                    onSuccess = { locked -> if (locked) showPrompt() else finishWith(PcUnlockRules.NOT_LOCKED) },
+                    onSuccess = { locked ->
+                        val problem = if (toggle && locked) PcUnlock.problem(app) else null
+                        when {
+                            problem != null -> finishWith(problem)
+                            locked -> showPrompt()
+                            toggle -> {
+                                // Unlocked: lock it (the widget shows "Locking…", then "Locked").
+                                LaptopSwitch.lock(app)
+                                finishQuietly()
+                            }
+                            else -> finishWith(PcUnlockRules.NOT_LOCKED)
+                        }
+                    },
                     onFailure = { e ->
                         when {
                             e.isUnreachable -> finishWith(PcUnlockRules.ASLEEP)
                             // A receiver without /lockstate: let the laptop answer for itself.
-                            (e as? BeamException)?.failure == BeamFailure.OldScript -> showPrompt()
+                            (e as? BeamException)?.failure == BeamFailure.OldScript ->
+                                PcUnlock.problem(app)?.let { finishWith(it) } ?: showPrompt()
                             else -> finishWith(e.beamMessage)
                         }
                     },
@@ -591,6 +616,59 @@ private fun UnlockKeyField(value: String, onValueChange: (String) -> Unit, error
                 unfocusedBorderColor = OmniColors.clear,
                 errorBorderColor = DashText.warning,
             ),
+        )
+    }
+}
+
+/** Dashboard "PC Unlock": put the Laptop widget (lock / unlock with one tap) on the home screen. */
+@Composable
+fun LaptopWidgetRow() {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    var note by remember { mutableStateOf<String?>(null) }
+    RowDivider()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressable(onClickLabel = "Add the Laptop widget to the home screen") {
+                if (LaptopWidget.requestPin(context)) {
+                    haptics.confirm()
+                    note = null
+                } else {
+                    haptics.reject()
+                    note = "Your home screen can't add it from here: long-press it → Widgets → Omni-Bar."
+                }
+            }
+            .heightIn(min = OmniSizes.touchTarget)
+            .padding(horizontal = OmniSpacing.s16, vertical = OmniSpacing.s12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTile(icon = Icons.Rounded.Widgets, color = OmniColors.accent)
+        Spacer(Modifier.width(OmniSpacing.s8))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OmniSpacing.s4)) {
+            Text(text = "Add Laptop widget", style = DashText.rowTitle)
+            Text(
+                text = note ?: "Lock or unlock the laptop with one tap from your home screen. Unlocking still asks for your fingerprint.",
+                style = DashText.rowCaption,
+                color = if (note != null) DashText.warning else androidx.compose.ui.graphics.Color.Unspecified,
+            )
+        }
+    }
+    // The widget's look: changes the widgets already on the home screen at once.
+    var style by remember { mutableStateOf(LaptopWidget.style(context)) }
+    Column(
+        modifier = Modifier.padding(start = OmniSpacing.s16, end = OmniSpacing.s16, bottom = OmniSpacing.s16),
+        verticalArrangement = Arrangement.spacedBy(OmniSpacing.s8),
+    ) {
+        Text(text = "Widget style", style = DashText.rowCaption, modifier = Modifier.padding(start = OmniSpacing.s4))
+        io.github.meet46.omnibar.ui.components.SegmentedControl(
+            options = LaptopWidgetStyle.entries.map { it.label },
+            selectedIndex = style.ordinal,
+            onSelect = { index ->
+                haptics.tick()
+                style = LaptopWidgetStyle.entries[index]
+                LaptopWidget.setStyle(context, style)
+            },
         )
     }
 }
