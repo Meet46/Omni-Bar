@@ -833,9 +833,12 @@ private fun OmniBarLive(
         val answer = PcBridgeClient.isLocked(appContext, ip, prefs.laptopPort, prefs.pin)
         // A lock / unlock started meanwhile knows better.
         if (state.openId == openId && !state.laptopBusy && !state.closing) {
+            val wasAsleep = state.laptopAsleep
             state.laptopLocked = answer.getOrNull()
             // On Wi-Fi but no answer: asleep (or off). Off Wi-Fi is a different, soft error.
             state.laptopAsleep = (answer.exceptionOrNull() as? BeamException)?.failure == BeamFailure.Unreachable
+            // Asleep last time, answering now: it woke up.
+            if (wasAsleep && answer.isSuccess) OmniAccessibilityService.instance?.laptopWokeUp()
         }
     }
 
@@ -860,7 +863,8 @@ private fun OmniBarLive(
             copyToClipboard(appContext, reply.text)
             state.addToHistory(reply.text)
         }
-        // The laptop answered: it's awake.
+        // The laptop answered: it's awake (and if it was asleep, it just woke up).
+        if (reply != null && state.laptopAsleep) OmniAccessibilityService.instance?.laptopWokeUp()
         if (reply != null) state.laptopAsleep = false
         // Lock / Unlock button: the laptop is locked now.
         if (reply != null && request.locksLaptop) state.laptopLocked = true

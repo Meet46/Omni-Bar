@@ -75,8 +75,11 @@ class HandoffLinksTest {
         assertEquals("https://en.m.wikipedia.org/wiki/Masala_chai", HandoffLinks.addressBarUrl("https://en.m.wikipedia.org/wiki/Masala_chai"))
         assertEquals("http://192.168.1.20:8765/status", HandoffLinks.addressBarUrl("http://192.168.1.20:8765/status"))
         // Shortened to the domain, a search query, or nothing: not certain → no chip.
-        assertNull(HandoffLinks.addressBarUrl("artociti.com"))
-        assertNull(HandoffLinks.addressBarUrl("artociti.com/"))
+        // A site's name alone is its home page (example-shop.com was sent as a screenshot before).
+        assertEquals("https://example-shop.com/", HandoffLinks.addressBarUrl("example-shop.com"))
+        assertEquals("https://artociti.com/", HandoffLinks.addressBarUrl("artociti.com/"))
+        assertNull(HandoffLinks.addressBarUrl("weather"))
+        assertNull(HandoffLinks.addressBarUrl("hello.world.txt now"))
         assertNull(HandoffLinks.addressBarUrl("vastu for pooja room"))
         assertNull(HandoffLinks.addressBarUrl("Search or type URL"))
         assertNull(HandoffLinks.addressBarUrl(""))

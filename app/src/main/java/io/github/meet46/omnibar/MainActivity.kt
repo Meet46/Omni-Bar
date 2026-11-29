@@ -234,6 +234,8 @@ class MainActivity : ComponentActivity() {
     private var portText by mutableStateOf("")
     private var pinText by mutableStateOf("")
     private var bridgeTest by mutableStateOf<BridgeTest>(BridgeTest.Idle)
+    /** Goes up when the phone connects to the laptop: the NameDrop-style ripple plays. */
+    private var connectRipple by mutableStateOf(0)
     /** Inline confirmation in the bridge card ("Script copied"). */
     private var bridgeNote by mutableStateOf<String?>(null)
     private var setupExpanded by mutableStateOf(false)
@@ -273,7 +275,7 @@ class MainActivity : ComponentActivity() {
                     enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
                 }
                 CompositionLocalProvider(LocalDashColors provides dash, LocalDashType provides type) {
-                    Dashboard()
+                    ConnectRipple(trigger = connectRipple) { Dashboard() }
                 }
             }
         }
@@ -476,6 +478,7 @@ class MainActivity : ComponentActivity() {
                         onSuccess = {
                             // The bar's loading pills say "Getting from <host>…".
                             preferences.rememberLaptopHost(now, laptop.host)
+                            connectRipple++
                             BridgeTest.Ok(laptop.host, laptop.scriptVersion)
                         },
                         onFailure = { BridgeTest.Failed(it.beamMessage) },
@@ -505,6 +508,7 @@ class MainActivity : ComponentActivity() {
                 preferences.rememberLaptopHost(found.ip, found.host)
                 bridgeTest = BridgeTest.Idle
                 bridgeNote = "Found ${found.host} at ${found.ip}"
+                connectRipple++
             }
         }
     }

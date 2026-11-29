@@ -345,6 +345,8 @@ In Omni-Bar › **Trigger › Bar style**:
 - **Flex**: a Pixel-style look with colours from your wallpaper; follows light and dark mode.
 - **Obsidian**: solid black.
 
+When the phone connects to your laptop (Test Beam, Find my laptop), when a Catch lands, and when the laptop answers again after sleeping, a wave of light ripples down the screen, like iPhone's NameDrop (Android 13 and newer).
+
 <p align="center">
   <img src="images/bar-glass.png" width="230" alt="Glass style">&nbsp;&nbsp;
   <img src="images/bar-flex.png" width="230" alt="Flex style">&nbsp;&nbsp;

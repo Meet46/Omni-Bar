@@ -261,6 +261,11 @@ class OmniAccessibilityService : AccessibilityService() {
                         if (FlingCatch.open(service, intent)) {
                             lander.land()
                             chip.show(FlingChip.Done(label))
+                            // NameDrop's ripple over what just arrived, once it's on screen.
+                            scope.launch {
+                                awaitScreenSettled()
+                                playScreenRipple(haptic = false)
+                            }
                         } else {
                             lander.remove()
                             chip.show(FlingChip.Failed("Nothing on the phone opens this"))
@@ -282,6 +287,51 @@ class OmniAccessibilityService : AccessibilityService() {
         }
     }
 
+    private var screenRippling = false
+
+    /**
+     * The NameDrop-style ripple over whatever is on screen (Android 13+): a screenshot of the
+     * screen, rippled in an overlay, then gone. One at a time.
+     */
+    suspend fun playScreenRipple(haptic: Boolean) {
+        if (screenRippling || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        screenRippling = true
+        val screen = ScreenCapture.capture(this)?.let { FlingCapture.opaqueScreen(it) }
+        if (screen == null) {
+            screenRippling = false
+            return
+        }
+        ScreenRippleWindow(this).play(screen, haptic) {
+            screen.recycle()
+            screenRippling = false
+        }
+    }
+
+    /**
+     * Waits until the app that just opened has drawn: at least [CATCH_RIPPLE_DELAY_MS], then
+     * until its screen hasn't changed for [SETTLED_MS] (a page loading keeps changing), at most
+     * [SETTLE_MAX_MS]. Otherwise the ripple would play over a half-drawn (white) screen.
+     */
+    private suspend fun awaitScreenSettled() {
+        val start = SystemClock.uptimeMillis()
+        delay(CATCH_RIPPLE_DELAY_MS)
+        while (SystemClock.uptimeMillis() - start < SETTLE_MAX_MS &&
+            SystemClock.uptimeMillis() - lastScreenChange < SETTLED_MS
+        ) {
+            delay(SETTLE_POLL_MS)
+        }
+    }
+
+    /** The laptop answered after being asleep: it's back, show it. */
+    fun laptopWokeUp() {
+        Log.i(SCAN_TAG, "laptop answered again after sleeping: ripple")
+        scope.launch {
+            // Let the bar's toolbar change (Asleep → Lock) show first.
+            delay(WAKE_RIPPLE_DELAY_MS)
+            playScreenRipple(haptic = true)
+        }
+    }
+
     /** The home screen app and the payment apps' icon names, for [PaymentGuard.tappedApp]. */
     private var homePackage: String? = null
     private var paymentLabels: Map<String, String> = emptyMap()
@@ -298,7 +348,16 @@ class OmniAccessibilityService : AccessibilityService() {
         paymentLabels = PaymentGuard.installedLabels(this)
     }
 
+    /** When another app's screen last changed (the catch ripple waits for it to settle). */
+    private var lastScreenChange = 0L
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if ((event?.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED ||
+                event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) &&
+            event.packageName?.toString() != packageName
+        ) {
+            lastScreenChange = SystemClock.uptimeMillis()
+        }
         // Players' notifications carry their media session: Fling reads a video's title and time.
         if (event?.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) {
             FlingMedia.remember(event)
@@ -607,6 +666,12 @@ class OmniAccessibilityService : AccessibilityService() {
         private const val FLING_DONE_MS = 1_600L
         private const val FLING_FAILED_MS = 3_200L
         private const val FLING_TEST_ACTION = "io.github.meet46.omnibar.FLING_TEST"
+        /** After a catch: the opened app draws first. */
+        private const val CATCH_RIPPLE_DELAY_MS = 700L
+        private const val SETTLED_MS = 350L
+        private const val SETTLE_MAX_MS = 2_500L
+        private const val SETTLE_POLL_MS = 50L
+        private const val WAKE_RIPPLE_DELAY_MS = 250L
         private const val SCAN_TAG = "OmniScan"
 
         private var instanceRef: WeakReference<OmniAccessibilityService>? = null

@@ -34,6 +34,9 @@ object HandoffLinks {
      */
     private val DOMAIN_AND_PATH = Regex("""(?i)^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?/\S+$""")
 
+    /** A site's name alone, as a browser shows its home page ("example-shop.com", "example.co.in/"). */
+    private val DOMAIN_ONLY = Regex("""(?i)^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}(?::\d{1,5})?/?$""")
+
     /** The first http(s) link in [text], without the punctuation around it; null if none. */
     fun firstUrl(text: String?): String? {
         if (text.isNullOrBlank()) return null
@@ -67,7 +70,10 @@ object HandoffLinks {
         if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
             return trimmed.takeIf { hasHost(it) && firstUrl(it) == it }
         }
-        return if (DOMAIN_AND_PATH.matches(trimmed)) "https://$trimmed" else null
+        if (DOMAIN_AND_PATH.matches(trimmed)) return "https://$trimmed"
+        // Just a site's name ("example-shop.com"): Chrome shows the path on deeper pages, so this
+        // is the site's home page (it was refused before, and such sites were sent as screenshots).
+        return if (DOMAIN_ONLY.matches(trimmed)) "https://${trimmed.trimEnd('/')}/" else null
     }
 
     /** Drops trailing punctuation and closing brackets that aren't part of the link. */
