@@ -123,6 +123,24 @@ object PaymentGuard {
      * The Accessibility list: Omni-Bar's own page there has "Omni-Bar shortcut" (hold both
      * volume keys to turn it on and off). Apps may not open that page directly.
      */
+    /**
+     * Holding both volume keys turns Omni-Bar on and off (Android's accessibility shortcut
+     * points at it). After a reinstall it can point at something else (TalkBack, or an
+     * Omni-Bar that's gone), so the dashboard shows whether it's set up.
+     */
+    fun shortcutReady(context: Context): Boolean {
+        val targets = try {
+            Settings.Secure.getString(context.contentResolver, SHORTCUT_TARGETS)
+        } catch (_: Exception) {
+            null
+        } ?: return false
+        val mine = android.content.ComponentName(context, OmniAccessibilityService::class.java)
+        return targets.split(':').any { android.content.ComponentName.unflattenFromString(it.trim()) == mine }
+    }
+
+    /** Settings.Secure.ACCESSIBILITY_SHORTCUT_TARGET_SERVICE (hidden in the SDK): the volume-keys shortcut's apps. */
+    private const val SHORTCUT_TARGETS = "accessibility_shortcut_target_service"
+
     fun openShortcutSettings(context: Context) {
         try {
             context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -134,7 +152,7 @@ object PaymentGuard {
 
 /** Dashboard "Payments": the auto-pause switch and the volume-keys shortcut setup. */
 @Composable
-fun PaymentGuardRows() {
+fun PaymentGuardRows(shortcutReady: Boolean) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     var enabled by remember { mutableStateOf(PaymentGuard.isEnabled(context)) }
@@ -188,16 +206,15 @@ fun PaymentGuardRows() {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(OmniSpacing.s4)) {
             Text(text = "Turn back on with the volume keys", style = DashText.rowTitle)
             Text(
-                text = "Tap, open Omni-Bar, turn on “Omni-Bar shortcut” (hold volume keys). After paying, hold both volume keys for 3 s.",
+                text = if (shortcutReady) {
+                    "After paying, hold both volume keys for 3 s and Omni-Bar is back on."
+                } else {
+                    "Tap, open Omni-Bar, turn on “Omni-Bar shortcut” (hold volume keys). Until then, holding them may start something else, like TalkBack."
+                },
                 style = DashText.rowCaption,
             )
         }
         Spacer(Modifier.width(OmniSpacing.s12))
-        Icon(
-            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-            contentDescription = null,
-            tint = DashText.secondary,
-            modifier = Modifier.size(OmniSizes.icon),
-        )
+        io.github.meet46.omnibar.ui.components.StatusPill(ready = shortcutReady)
     }
 }

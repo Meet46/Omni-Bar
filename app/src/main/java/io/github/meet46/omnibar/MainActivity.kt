@@ -216,6 +216,7 @@ class MainActivity : ComponentActivity() {
     private var previewController: OverlayController? = null
 
     private var overlayReady by mutableStateOf(false)
+    private var shortcutReady by mutableStateOf(false)
     private var accessibilityReady by mutableStateOf(false)
     private var batteryReady by mutableStateOf(false)
     private var localNetworkReady by mutableStateOf(false)
@@ -298,6 +299,7 @@ class MainActivity : ComponentActivity() {
         batteryReady = getSystemService(PowerManager::class.java)
             ?.isIgnoringBatteryOptimizations(packageName) == true
         localNetworkReady = LocalNetworkAccess.granted(this)
+        shortcutReady = PaymentGuard.shortcutReady(this)
         if (overlayReady) notice = null
     }
 
@@ -557,7 +559,7 @@ class MainActivity : ComponentActivity() {
                 EnterRise(6) { Section("Snap to Laptop") { GroupedCard { SnapRows() } } }
                 EnterRise(7) { Section("Handoff") { GroupedCard { HandoffSettingRow() } } }
                 EnterRise(8) { Section("Ghost Keyboard") { GroupedCard { GhostSettingRow() } } }
-                EnterRise(9) { Section("Payments") { GroupedCard { PaymentGuardRows() } } }
+                EnterRise(9) { Section("Payments") { GroupedCard { PaymentGuardRows(shortcutReady) } } }
                 EnterRise(10) { Section("PC Unlock") { GroupedCard { PcUnlockSettingRows(); LaptopWidgetRow() } } }
             }
             // Behind the status bar: clear at the top (the glow shows through), the page colour

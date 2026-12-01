@@ -209,12 +209,20 @@ class LaptopWidget : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         update(context, manager, ids)
-        // The system's periodic update (every 30 min) or a new widget: ask the laptop.
-        LaptopSwitch.refreshSoon(context)
+        // A new widget (or the app updated): ask the laptop, but only while Omni-Bar is on.
+        // No periodic updates (updatePeriodMillis = 0): Android waking Omni-Bar every 30 min
+        // kept its process alive while it was off, and Google Pay refused payments.
+        if (OmniAccessibilityService.instance != null) LaptopSwitch.refreshSoon(context)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
         update(context, manager, intArrayOf(id))
+    }
+
+    override fun onReceive(context: Context, intent: android.content.Intent) {
+        super.onReceive(context, intent)
+        // Woken just for the widget while Omni-Bar is off: don't stay around.
+        OffGuard.whenIdle()
     }
 
     companion object {

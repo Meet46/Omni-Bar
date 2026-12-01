@@ -329,12 +329,14 @@ It works on home Wi-Fi, on your phone's hotspot, and on iPhone hotspots.
 
 ### Payment apps (Google Pay, PhonePe, Paytm…)
 
-UPI payment apps refuse to pay while an app like Omni-Bar has its Accessibility service on. So Omni-Bar **switches itself off** the moment you open Google Pay, PhonePe, Paytm, BHIM, CRED, MobiKwik or Freecharge, and tells you so.
+UPI payment apps refuse to pay while an app like Omni-Bar has its Accessibility service on, or is even running in the background. So Omni-Bar **switches itself off** the moment you open Google Pay, PhonePe, Paytm, BHIM, CRED, MobiKwik or Freecharge, tells you so, and while it's off nothing of it keeps running (not even for the Laptop widget).
 
 **Turn it back on after paying** with the volume keys (set this up once):
 1. In Omni-Bar › **Payments**, tap **Turn back on with the volume keys**.
-2. In the Accessibility settings, open **Omni-Bar** and switch on **Omni-Bar shortcut**.
+2. In the Accessibility settings, open **Omni-Bar** and switch on **Omni-Bar shortcut**. Back in Omni-Bar, the row now says **Ready**.
 3. After paying, **hold both volume keys for 3 seconds**: Omni-Bar is back on.
+
+If holding the volume keys starts TalkBack (or something else) instead, the row says **Set up**: do step 2 again.
 
 You can switch this behaviour off in Omni-Bar › **Payments** (then turn Omni-Bar off yourself before paying).
 
