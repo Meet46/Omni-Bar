@@ -19,6 +19,7 @@ import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
 import io.github.meet46.omnibar.ui.theme.BarStyle
@@ -80,7 +81,7 @@ class OmniAccessibilityService : AccessibilityService() {
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             PreferencesManager.KEY_EDGE_PILL_ENABLED -> edgePill?.sync()
-            PreferencesManager.KEY_EDGE_PILL_Y -> edgePill?.applySavedY()
+            PreferencesManager.KEY_EDGE_PILL_Y, PreferencesManager.KEY_EDGE_PILL_X -> edgePill?.applySavedY()
             PreferencesManager.KEY_LAPTOP_IP -> flingSensor?.sync()
             else -> if (Fling.isEnabledKey(key)) flingSensor?.sync()
         }
@@ -369,9 +370,23 @@ class OmniAccessibilityService : AccessibilityService() {
         }
         // A tap that is about to open a payment app: turn off before it starts (it checks at once).
         if (event?.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED && PaymentGuard.isEnabled(this)) {
-            val texts = event.text.map { it.toString() } + listOfNotNull(event.contentDescription?.toString())
-            PaymentGuard.tappedApp(event.packageName?.toString(), texts, homePackage, paymentLabels)
-                ?.let(::turnOffForPayments)
+            val tapPackage = event.packageName?.toString()
+            var texts = event.text.map { it.toString() } + listOfNotNull(event.contentDescription?.toString())
+            var hit = PaymentGuard.tappedApp(tapPackage, texts, homePackage, paymentLabels)
+            // The app drawer (and folders) can put the name in a label inside the tapped icon,
+            // not on the tap itself: look inside before deciding it isn't a payment app.
+            if (hit == null && tapPackage == homePackage) {
+                val inner = labelsInside(event)
+                texts = texts + inner
+                hit = PaymentGuard.tappedApp(tapPackage, inner, homePackage, paymentLabels)
+            }
+            if (tapPackage == homePackage) {
+                // Private: other apps' names are never logged; only names with "pay" in them
+                // (what a missed payment-app tap would show), to see why one wasn't recognised.
+                val payNames = texts.filter { it.contains("pay", ignoreCase = true) }.take(3)
+                Log.i(PAY_TAG, "launcher tap → ${hit ?: "not a payment app"}" + if (hit == null && payNames.isNotEmpty()) " (saw $payNames)" else "")
+            }
+            hit?.let(::turnOffForPayments)
             return
         }
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
@@ -380,7 +395,37 @@ class OmniAccessibilityService : AccessibilityService() {
         // Fling's sensor follows screen on / unlocked. The screen broadcasts alone weren't enough
         // (after unlocking it stayed off); any window change (unlocking, home, an app) re-checks.
         flingSensor?.sync()
-        PaymentGuard.appName(event.packageName)?.let(::turnOffForPayments)
+        PaymentGuard.appName(event.packageName)?.let { app ->
+            // Reaching here means the tap wasn't caught: the payment app is already starting
+            // with Omni-Bar on (newer ones check at once). Logged so it can be found and fixed.
+            if (!turningOff) Log.w(PAY_TAG, "$app opened while Omni-Bar was still on: its tap wasn't recognised")
+            turnOffForPayments(app)
+        }
+    }
+
+    /** Names on the tapped view and up to two levels of views inside it (an icon's label). */
+    private fun labelsInside(event: AccessibilityEvent): List<String> {
+        val source = try {
+            event.source
+        } catch (_: Exception) {
+            null
+        } ?: return emptyList()
+        val found = mutableListOf<String>()
+        fun walk(node: AccessibilityNodeInfo, depth: Int) {
+            node.text?.toString()?.let(found::add)
+            node.contentDescription?.toString()?.let(found::add)
+            if (depth >= 2 || found.size > 12) return
+            for (i in 0 until node.childCount) {
+                val child = try {
+                    node.getChild(i)
+                } catch (_: Exception) {
+                    null
+                } ?: continue
+                walk(child, depth + 1)
+            }
+        }
+        walk(source, 0)
+        return found.filter { it.isNotBlank() }
     }
 
     private var turningOff = false
@@ -393,7 +438,7 @@ class OmniAccessibilityService : AccessibilityService() {
     private fun turnOffForPayments(app: String) {
         if (turningOff || !PaymentGuard.isEnabled(this)) return
         turningOff = true
-        Log.i(SCAN_TAG, "payments: $app opened, turning Omni-Bar's accessibility off")
+        Log.i(PAY_TAG, "$app: turning Omni-Bar's accessibility off (at ${SystemClock.uptimeMillis()})")
         // Nothing of ours may be on screen when the Toast shows.
         overlayController?.dismissNow()
         Toast.makeText(this, PaymentGuard.pausedMessage(app), Toast.LENGTH_LONG).show()
@@ -677,6 +722,8 @@ class OmniAccessibilityService : AccessibilityService() {
         private const val SETTLE_POLL_MS = 50L
         private const val WAKE_RIPPLE_DELAY_MS = 250L
         private const val SCAN_TAG = "OmniScan"
+        /** Payment auto-off: launcher taps, when it turns off, misses. */
+        private const val PAY_TAG = "OmniPay"
 
         private var instanceRef: WeakReference<OmniAccessibilityService>? = null
 

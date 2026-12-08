@@ -60,6 +60,12 @@ object OffGuard {
                 askedAt = 0L
                 return
             }
+            // Waiting for another app to hand something back (the camera): ask again after.
+            val waitLeft = keepUntil - SystemClock.elapsedRealtime()
+            if (waitLeft > 0) {
+                main.postDelayed(this, waitLeft + CHECK_MS)
+                return
+            }
             // A lock / unlock or a send still going: let it finish (up to a limit).
             val working = LaptopSwitch.busy != null ||
                 PcBridgeClient.appScope.coroutineContext[Job]?.children?.any { it.isActive } == true
@@ -70,6 +76,21 @@ object OffGuard {
             Log.i(TAG, "Omni-Bar is off: ending its process (payment apps check for it)")
             Process.killProcess(Process.myPid())
         }
+    }
+
+    @Volatile private var keepUntil = 0L
+
+    /**
+     * An Omni-Bar screen opened another app that will hand something back (the camera taking a
+     * photo for it): keep the process for up to [millis], then the usual check.
+     */
+    fun waitForResult(millis: Long) {
+        keepUntil = SystemClock.elapsedRealtime() + millis
+    }
+
+    /** The other app handed it back (or the screen is back): no more waiting. */
+    fun resultArrived() {
+        keepUntil = 0L
     }
 
     /** Something that woke the process is done: end it soon if Omni-Bar is off. */

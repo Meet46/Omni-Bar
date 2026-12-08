@@ -35,6 +35,11 @@ class PreferencesManager(context: Context) {
         get() = prefs.getInt(KEY_EDGE_PILL_Y, DEFAULT_EDGE_PILL_Y)
         set(value) = prefs.edit().putInt(KEY_EDGE_PILL_Y, value).apply()
 
+    /** The edge pill's x from the screen's left edge; [EDGE_PILL_RIGHT] = on the right edge (the default). */
+    var edgePillX: Int
+        get() = prefs.getInt(KEY_EDGE_PILL_X, EDGE_PILL_RIGHT)
+        set(value) = prefs.edit().putInt(KEY_EDGE_PILL_X, value).apply()
+
     var laptopIp: String
         get() = (prefs.getString(KEY_LAPTOP_IP, "") ?: "").trim()
         set(value) = prefs.edit().putString(KEY_LAPTOP_IP, value.trim()).apply()
@@ -113,6 +118,9 @@ class PreferencesManager(context: Context) {
         const val KEY_TRIGGER = "trigger_key"
         const val KEY_EDGE_PILL_ENABLED = "edge_pill_enabled"
         const val KEY_EDGE_PILL_Y = "edge_pill_y"
+        const val KEY_EDGE_PILL_X = "edge_pill_x"
+        /** [edgePillX] for "on the right edge" (kept there whatever the screen width). */
+        const val EDGE_PILL_RIGHT = -1
         const val KEY_LAPTOP_IP = "laptop_ip"
         const val KEY_LAPTOP_PORT = "laptop_port"
         const val KEY_PIN = "pin"

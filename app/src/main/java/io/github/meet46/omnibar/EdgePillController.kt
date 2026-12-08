@@ -43,7 +43,7 @@ import kotlin.math.abs
 
 /**
  * Root of the edge-pill window. It consumes every touch itself: a tap opens the bar,
- * a vertical drag (beyond the touch slop) moves the window.
+ * a drag (beyond the touch slop, any direction) moves the window.
  */
 @SuppressLint("ViewConstructor")
 private class EdgePillLayout(
@@ -74,8 +74,12 @@ class EdgePillController(
 
     private val pressed = mutableStateOf(false)
     private val hidden = mutableStateOf(false)
+    /** Which way the pill hugs: an edge, or nothing (left floating where it was dropped). */
+    private val side = mutableStateOf(PillSide.RIGHT)
 
+    private var downRawX = 0f
     private var downRawY = 0f
+    private var startX = 0
     private var startY = 0
     private var dragging = false
 
@@ -114,14 +118,30 @@ class EdgePillController(
         update(layout, p)
     }
 
-    /** Applies an externally saved Y (e.g. preference changed) when not dragging. */
+    /** Applies the saved position (e.g. preference changed) when not dragging. */
     fun applySavedY() {
         val layout = root ?: return
         val p = params ?: return
         if (dragging) return
         p.y = clampY(preferences.edgePillY)
+        placeX(p, preferences.edgePillX)
         update(layout, p)
     }
+
+    /** x from the saved value: the right edge, or where it was left (kept on screen). */
+    private fun placeX(p: WindowManager.LayoutParams, saved: Int) {
+        val max = maxX(p.width)
+        p.x = if (saved == PreferencesManager.EDGE_PILL_RIGHT) max else saved.coerceIn(0, max)
+        side.value = sideOf(p.x, max)
+    }
+
+    private fun sideOf(x: Int, max: Int): PillSide = when {
+        x >= max -> PillSide.RIGHT
+        x <= 0 -> PillSide.LEFT
+        else -> PillSide.FREE
+    }
+
+    private fun maxX(windowWidth: Int): Int = (screenWidth() - windowWidth).coerceAtLeast(0)
 
     fun remove() {
         mainHandler.removeCallbacks(releaseRefreshRate)
@@ -148,7 +168,7 @@ class EdgePillController(
             ComposeView(context).apply {
                 setContent {
                     OmniBarTheme {
-                        EdgePill(pressed = pressed.value, hidden = hidden.value)
+                        EdgePill(pressed = pressed.value, hidden = hidden.value, side = side.value)
                     }
                 }
             },
@@ -163,11 +183,11 @@ class EdgePillController(
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.END or Gravity.TOP
-            x = 0
+            gravity = Gravity.START or Gravity.TOP
             title = "Omni-Bar edge pill"
         }
         p.y = clampY(preferences.edgePillY, p.height)
+        placeX(p, preferences.edgePillX)
         if (hidden.value) p.flags = p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
 
         try {
@@ -185,7 +205,9 @@ class EdgePillController(
         val p = params ?: return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                downRawX = event.rawX
                 downRawY = event.rawY
+                startX = p.x
                 startY = p.y
                 dragging = false
                 pressed.value = true
@@ -195,10 +217,14 @@ class EdgePillController(
                 update(layout, p)
             }
             MotionEvent.ACTION_MOVE -> {
+                val dx = event.rawX - downRawX
                 val dy = event.rawY - downRawY
-                if (!dragging && abs(dy) > touchSlop) dragging = true
+                if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) dragging = true
                 if (dragging) {
+                    p.x = (startX + dx.toInt()).coerceIn(0, maxX(p.width))
                     p.y = clampY(startY + dy.toInt())
+                    // While moving it's drawn in the middle of its window (under the finger).
+                    side.value = PillSide.FREE
                     update(layout, p)
                 }
             }
@@ -207,7 +233,7 @@ class EdgePillController(
                 mainHandler.postDelayed(releaseRefreshRate, REFRESH_HOLD_MS)
                 if (dragging) {
                     dragging = false
-                    preferences.edgePillY = p.y
+                    drop(layout, p)
                 } else {
                     layout.performClick()
                     onTap()
@@ -218,16 +244,67 @@ class EdgePillController(
                 mainHandler.postDelayed(releaseRefreshRate, REFRESH_HOLD_MS)
                 if (dragging) {
                     dragging = false
-                    preferences.edgePillY = p.y
+                    drop(layout, p)
                 }
             }
         }
         return true
     }
 
+    /**
+     * Let go after a drag: near the left or right edge it snaps to that edge; anywhere else it
+     * stays where it was dropped (out of the thumb's way). The position is remembered.
+     */
+    private fun drop(layout: EdgePillLayout, p: WindowManager.LayoutParams) {
+        val max = maxX(p.width)
+        val snap = (SNAP_DP * context.resources.displayMetrics.density).toInt()
+        p.x = when {
+            p.x <= snap -> 0
+            p.x >= max - snap -> max
+            else -> p.x
+        }
+        side.value = sideOf(p.x, max)
+        update(layout, p)
+        preferences.edgePillY = p.y
+        preferences.edgePillX = if (p.x >= max) PreferencesManager.EDGE_PILL_RIGHT else p.x
+    }
+
+    private fun screenWidth(): Int {
+        val wm = windowManager ?: return context.resources.displayMetrics.widthPixels
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            wm.currentWindowMetrics.bounds.width()
+        } else {
+            val metrics = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            wm.defaultDisplay.getRealMetrics(metrics)
+            metrics.widthPixels
+        }
+    }
+
+    /**
+     * Between the status bar and the gesture / navigation bar: dragged under either, the pill
+     * was hidden and couldn't be grabbed again.
+     */
     private fun clampY(y: Int, windowHeight: Int = params?.height ?: 0): Int {
-        val max = (screenHeight() - windowHeight).coerceAtLeast(0)
-        return y.coerceIn(0, max)
+        val (top, bottom) = systemBars()
+        val max = (screenHeight() - bottom - windowHeight).coerceAtLeast(top)
+        return y.coerceIn(top, max)
+    }
+
+    /** Heights of the status bar (top) and the gesture / navigation bar (bottom), in px. */
+    private fun systemBars(): Pair<Int, Int> {
+        val wm = windowManager
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && wm != null) {
+            val insets = wm.currentWindowMetrics.windowInsets
+                .getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+            return insets.top to insets.bottom
+        }
+        val res = context.resources
+        fun dimen(name: String): Int {
+            val id = res.getIdentifier(name, "dimen", "android")
+            return if (id != 0) res.getDimensionPixelSize(id) else 0
+        }
+        return dimen("status_bar_height") to dimen("navigation_bar_height")
     }
 
     private fun screenHeight(): Int {
@@ -245,6 +322,9 @@ class EdgePillController(
     private companion object {
         /** The release spring (SpringOpen) settles well within this. */
         const val REFRESH_HOLD_MS = 500L
+
+        /** Dropped this close to the left or right edge: it snaps onto that edge. */
+        const val SNAP_DP = 48
     }
 
     private fun update(layout: EdgePillLayout, p: WindowManager.LayoutParams) {
@@ -261,8 +341,11 @@ class EdgePillController(
  * release springs back (SpringOpen). Every animated value is read only while drawing (size,
  * fill) or in the layer (alpha): a press never recomposes or re-measures anything.
  */
+/** Where the pill sits in its window: against the right or left edge, or centred (floating). */
+private enum class PillSide { LEFT, RIGHT, FREE }
+
 @Composable
-private fun EdgePill(pressed: Boolean, hidden: Boolean) {
+private fun EdgePill(pressed: Boolean, hidden: Boolean, side: PillSide) {
     val reduced = LocalReducedMotion.current
     val press = remember { Animatable(0f) }
     LaunchedEffect(pressed) {
@@ -304,7 +387,11 @@ private fun EdgePill(pressed: Boolean, hidden: Boolean) {
                     val p = press.value
                     val width = restWidth + (pressedWidth - restWidth) * p
                     val height = restHeight + (pressedHeight - restHeight) * p
-                    val left = size.width - end - width
+                    val left = when (side) {
+                        PillSide.RIGHT -> size.width - end - width
+                        PillSide.LEFT -> end
+                        PillSide.FREE -> (size.width - width) / 2f
+                    }
                     val top = (size.height - height) / 2f
                     val radius = CornerRadius(width / 2f)
                     drawIntoCanvas {

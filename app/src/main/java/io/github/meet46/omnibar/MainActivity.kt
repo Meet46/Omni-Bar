@@ -906,7 +906,7 @@ class MainActivity : ComponentActivity() {
             !edgePillEnabled -> "A thin handle on the right edge. Tap to open, drag to move."
             !overlayReady -> "Needs 'Display over other apps' to appear."
             !accessibilityReady -> "Appears once the accessibility service is on."
-            else -> "Tap the handle on the right edge to open. Drag it to move."
+            else -> "Tap the handle to open. Drag it anywhere, out of your thumb's way; near an edge it snaps on."
         }
         Row(
             modifier = Modifier
