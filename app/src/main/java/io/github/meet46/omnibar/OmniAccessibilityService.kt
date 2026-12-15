@@ -64,11 +64,14 @@ class OmniAccessibilityService : AccessibilityService() {
 
     /** Fling: the throw detector (motion sensor only while unlocked) and the throw in progress. */
     private var flingSensor: FlingSensor? = null
+    /** Asks the laptop while the screen is on: toss listens only when it answered. */
+    private var flingReach: FlingReachWatcher? = null
     private var flingJob: Job? = null
     private var screenReceiverOn = false
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             Log.i(SCAN_TAG, "fling: ${intent?.action?.substringAfterLast('.')}")
+            flingReach?.sync(now = intent?.action != Intent.ACTION_SCREEN_OFF)
             flingSensor?.sync()
             // Phone unlocked: a Laptop widget on the home screen shows the laptop as it is now.
             if (intent?.action == Intent.ACTION_USER_PRESENT && context != null && LaptopWidget.hasAny(context)) {
@@ -82,8 +85,14 @@ class OmniAccessibilityService : AccessibilityService() {
         when (key) {
             PreferencesManager.KEY_EDGE_PILL_ENABLED -> edgePill?.sync()
             PreferencesManager.KEY_EDGE_PILL_Y, PreferencesManager.KEY_EDGE_PILL_X -> edgePill?.applySavedY()
-            PreferencesManager.KEY_LAPTOP_IP -> flingSensor?.sync()
-            else -> if (Fling.isEnabledKey(key)) flingSensor?.sync()
+            PreferencesManager.KEY_LAPTOP_IP -> {
+                flingReach?.sync(now = true)
+                flingSensor?.sync()
+            }
+            else -> if (Fling.isEnabledKey(key)) {
+                flingReach?.sync(now = true)
+                flingSensor?.sync()
+            }
         }
     }
 
@@ -103,6 +112,9 @@ class OmniAccessibilityService : AccessibilityService() {
 
     private fun startFling() {
         if (flingSensor == null) flingSensor = FlingSensor(this, onThrow = { way, x, z -> flick(way, x, z) })
+        FlingReach.onChange = { flingSensor?.sync() }
+        if (flingReach == null) flingReach = FlingReachWatcher(this)
+        flingReach?.sync(now = true)
         if (!screenReceiverOn) {
             val filter = IntentFilter().apply {
                 addAction(Intent.ACTION_SCREEN_ON)
@@ -693,6 +705,9 @@ class OmniAccessibilityService : AccessibilityService() {
         edgePill?.remove()
         flingSensor?.stop()
         flingSensor = null
+        flingReach?.stop()
+        flingReach = null
+        FlingReach.onChange = null
         if (screenReceiverOn) {
             try {
                 unregisterReceiver(screenReceiver)

@@ -157,8 +157,8 @@ object PcBridgeClient {
      * "Server: OmniReceiver/x.y" header (v2+ has /pull and /cmd). Reading the header
      * avoids probing /pull, which would send the laptop's clipboard.
      */
-    suspend fun ping(context: Context, ip: String, port: Int, pin: String): Result<LaptopInfo> =
-        call(context, ip, port) { ip ->
+    suspend fun ping(context: Context, ip: String, port: Int, pin: String, find: Boolean = true): Result<LaptopInfo> =
+        call(context, ip, port, find) { ip ->
             val request = Request.Builder()
                 .url(url(ip, port, "ping"))
                 .header(PIN_HEADER, pin.trim())
@@ -378,7 +378,17 @@ object PcBridgeClient {
         return send(context, prefs.laptopIp.trim(), prefs.laptopPort, prefs.pin.trim(), text)
     }
 
-    private suspend fun <T> call(context: Context, rawIp: String, port: Int, block: (ip: String) -> T): Result<T> =
+    /** Every call tells [FlingReach] whether the laptop answered (toss listens only then). */
+    private suspend fun <T> call(context: Context, rawIp: String, port: Int, find: Boolean = true, block: (ip: String) -> T): Result<T> =
+        callOnce(context, rawIp, port, find, block).also { result ->
+            when ((result.exceptionOrNull() as? BeamException)?.failure) {
+                null -> FlingReach.seen()
+                BeamFailure.Unreachable, BeamFailure.NoNetwork -> FlingReach.lost()
+                else -> Unit // the laptop answered with an error (wrong PIN…): it is there
+            }
+        }
+
+    private suspend fun <T> callOnce(context: Context, rawIp: String, port: Int, find: Boolean, block: (ip: String) -> T): Result<T> =
         withContext(Dispatchers.IO) {
             val ip = rawIp.trim()
             if (ip.isBlank()) return@withContext Result.failure(BeamException(BeamFailure.NotSetUp, PcBridgeRules.NOT_SET_UP))
@@ -391,6 +401,7 @@ object PcBridgeClient {
             }
             val first = attempt(ip, port, block)
             if ((first.exceptionOrNull() as? BeamException)?.failure != BeamFailure.Unreachable) return@withContext first
+            if (!find) return@withContext first
             // Find my laptop: the saved address didn't answer (another Wi-Fi or a hotspot gives
             // the laptop a new one). Look for the receiver here, keep its address, try once more.
             val prefs = PreferencesManager(context)

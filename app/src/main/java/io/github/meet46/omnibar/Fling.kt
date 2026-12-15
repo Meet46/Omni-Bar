@@ -489,6 +489,7 @@ class FlingSensor(
     private val gesture = FlingGesture(hasGyro = gyroscope != null)
     private var listening = false
     private var lastPhase = FlingGesture.Phase.IDLE
+    private var listeningSince = 0L
 
     /** Starts or stops listening to match the conditions above. Main thread. */
     fun sync() {
@@ -498,10 +499,12 @@ class FlingSensor(
             Fling.isEnabled(context) &&
             PreferencesManager(context).laptopIp.isNotBlank() &&
             power?.isInteractive == true &&
-            keyguard?.isKeyguardLocked != true
+            keyguard?.isKeyguardLocked != true &&
+            FlingReach.ready()
         if (want == listening) return
         listening = want
         if (want) {
+            listeningSince = SystemClock.elapsedRealtime()
             gesture.reset()
             lastPhase = FlingGesture.Phase.IDLE
             sensorManager?.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME, handler)
@@ -509,7 +512,7 @@ class FlingSensor(
         } else {
             sensorManager?.unregisterListener(this)
         }
-        Log.i(TAG, if (want) "listening for a toss (gyroscope: ${gyroscope != null})" else "not listening")
+        Log.i(TAG, if (want) "listening for a toss (gyroscope: ${gyroscope != null})" else "not listening (laptop answered lately: ${FlingReach.ready()})")
     }
 
     fun stop() {
@@ -542,7 +545,9 @@ class FlingSensor(
             }
         }
         lastPhase = gesture.phase
-        if (tossed) {
+        if (tossed && FlingReachRules.justWoke(listeningSince, SystemClock.elapsedRealtime())) {
+            Log.i(TAG, "flick ignored: the screen just woke / unlocked (picking the phone up)")
+        } else if (tossed) {
             val way = FlingRules.way(gesture.lastDirection?.yawDeg ?: 0f)
             Log.i(TAG, "flick → $way")
             onThrow(way, gesture.lastSpinX, gesture.lastSpinZ)
